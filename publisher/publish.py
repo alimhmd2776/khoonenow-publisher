@@ -254,6 +254,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="بدون ارسال")
     ap.add_argument("--gap", type=int, help="فاصله‌ی بین پست‌های یک روز به ثانیه")
     ap.add_argument("--date", help="تاریخ شمسی مثل 1405-09-21 (پیش‌فرض: امروز تهران)")
+    ap.add_argument("--slot", choices=["morning", "evening"],
+                    help="morning = فقط شناسه‌های -m (۱۰:۰۰)؛ evening = همه به‌جز -m (۲۰:۳۰)")
     ap.add_argument("--wait-until", help="اگر زودتر اجرا شد، تا این ساعت تهران صبر کن (مثل 20:30)")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
@@ -287,6 +289,10 @@ def main():
         GAP_SECONDS = args.gap
     day = (args.date or today_jalali()).translate(FA_DIGITS)
     todays = [p for p in parse_calendar() if p["id"].startswith(day)]
+    if args.slot == "morning":
+        todays = [p for p in todays if p["id"].endswith("-m")]
+    elif args.slot == "evening":
+        todays = [p for p in todays if not p["id"].endswith("-m")]
     if not todays:
         log("برای %s پستی در تقویم نیست." % day)
         return

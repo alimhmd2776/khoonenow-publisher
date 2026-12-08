@@ -4,6 +4,8 @@ on:
   schedule:
     # 16:45 UTC = 20:15 تهران؛ اسکریپت تا 20:30 صبر می‌کند (زمان‌بند گیت‌هاب گاهی چند دقیقه دیر اجرا می‌شود)
     - cron: "45 16 * * *"
+    # 06:15 UTC = 09:45 تهران؛ نوبت صبح (فقط شناسه‌های -m) تا 10:00 صبر می‌کند
+    - cron: "15 6 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -63,7 +65,13 @@ jobs:
             check)   python publisher/publish.py --check ;;
             dry-run) python publisher/publish.py --dry-run $ARGS ;;
             publish)
-              if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --wait-until 20:30"; fi
+              if [ "${{ github.event_name }}" = "schedule" ]; then
+                if [ "${{ github.event.schedule }}" = "15 6 * * *" ]; then
+                  ARGS="$ARGS --slot morning --wait-until 10:00"
+                else
+                  ARGS="$ARGS --slot evening --wait-until 20:30"
+                fi
+              fi
               python publisher/publish.py $ARGS ;;
           esac
 
