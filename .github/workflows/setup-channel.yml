@@ -1,0 +1,38 @@
+name: تنظیم کانال (عنوان، بیو، عکس)
+
+# اجرا: دستی از تب Actions، یا با تغییر فایل publisher/run-setup.txt
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [publisher/run-setup.txt]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: اجرای setup_channel.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python publisher/setup_channel.py
+      - name: ثبت لاگ
+        if: always()
+        run: |
+          git config user.name "khoonenow-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add publisher/publish-log.txt 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "لاگ تنظیم کانال $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
