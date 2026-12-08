@@ -1,0 +1,77 @@
+name: انتشار روزانه کانال
+
+on:
+  schedule:
+    # 16:45 UTC = 20:15 تهران؛ اسکریپت تا 20:30 صبر می‌کند (زمان‌بند گیت‌هاب گاهی چند دقیقه دیر اجرا می‌شود)
+    - cron: "45 16 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = فقط بررسی ربات و کانال | dry-run = پیش‌نمایش امروز | publish = انتشار واقعی"
+        type: choice
+        options: [check, dry-run, publish]
+        default: check
+      date:
+        description: "تاریخ شمسی (اختیاری)، مثل 1405-09-21"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: توقف تا اجازه‌ی علی
+        id: gate
+        env:
+          ENABLED: ${{ vars.PUBLISHING_ENABLED }}
+          MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
+        run: |
+          if [ "$MODE" = "publish" ] && [ "$ENABLED" != "true" ]; then
+            echo "انتشار متوقف است (متغیر PUBLISHING_ENABLED برابر true نیست). چیزی منتشر نشد."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: اجرای اسکریپت
+        if: steps.gate.outputs.go == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          MODE: ${{ steps.gate.outputs.mode }}
+          DATE: ${{ inputs.date }}
+        run: |
+          ARGS=""
+          [ -n "$DATE" ] && ARGS="--date $DATE"
+          case "$MODE" in
+            check)   python publisher/publish.py --check ;;
+            dry-run) python publisher/publish.py --dry-run $ARGS ;;
+            publish)
+              if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --wait-until 20:30"; fi
+              python publisher/publish.py $ARGS ;;
+          esac
+
+      - name: ثبت وضعیت «منتشرشده» در تقویم
+        if: steps.gate.outputs.go == 'true' && steps.gate.outputs.mode == 'publish' && always()
+        run: |
+          git config user.name "khoonenow-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add calendar publisher/publish-log.txt 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "ثبت انتشار $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
