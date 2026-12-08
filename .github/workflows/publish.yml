@@ -33,8 +33,9 @@ jobs:
           ENABLED: ${{ vars.PUBLISHING_ENABLED }}
           MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
         run: |
-          if [ "$MODE" = "publish" ] && [ "$ENABLED" != "true" ]; then
-            echo "انتشار متوقف است (متغیر PUBLISHING_ENABLED برابر true نیست). چیزی منتشر نشد."
+          # روشن به دستور علی (۱۷ آذر ۱۴۰۵، «ادامه»). برای توقف: متغیر PUBLISHING_ENABLED را false بگذار.
+          if [ "$MODE" = "publish" ] && [ "$ENABLED" = "false" ]; then
+            echo "انتشار متوقف است (متغیر PUBLISHING_ENABLED برابر false است). چیزی منتشر نشد."
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
