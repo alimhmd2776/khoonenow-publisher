@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [publisher/run-setup.txt]
+    paths: [publisher/run-setup.txt, publisher/run-cleanup.txt]
 
 permissions:
   contents: write
@@ -24,9 +24,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: اجرای setup_channel.py
+        if: github.event_name == 'workflow_dispatch' || contains(join(github.event.commits.*.modified, ','), 'run-setup.txt') || contains(join(github.event.commits.*.added, ','), 'run-setup.txt')
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python publisher/setup_channel.py
+      - name: پاک‌کردن پیام‌های سرویس (فقط شناسه‌های run-cleanup.txt)
+        if: contains(join(github.event.commits.*.modified, ','), 'run-cleanup.txt') || contains(join(github.event.commits.*.added, ','), 'run-cleanup.txt')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python publisher/delete_service.py $(cat publisher/run-cleanup.txt)
       - name: ثبت لاگ
         if: always()
         run: |
