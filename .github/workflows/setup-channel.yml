@@ -20,16 +20,24 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: کدام کار؟
+        id: what
+        run: |
+          CH=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
+          echo "setup=$([ '${{ github.event_name }}' = workflow_dispatch ] || echo "$CH" | grep -q run-setup.txt && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "cleanup=$(echo "$CH" | grep -q run-cleanup.txt && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: اجرای setup_channel.py
-        if: github.event_name == 'workflow_dispatch' || contains(join(github.event.commits.*.modified, ','), 'run-setup.txt') || contains(join(github.event.commits.*.added, ','), 'run-setup.txt')
+        if: steps.what.outputs.setup == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python publisher/setup_channel.py
       - name: پاک‌کردن پیام‌های سرویس (فقط شناسه‌های run-cleanup.txt)
-        if: contains(join(github.event.commits.*.modified, ','), 'run-cleanup.txt') || contains(join(github.event.commits.*.added, ','), 'run-cleanup.txt')
+        if: steps.what.outputs.cleanup == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python publisher/delete_service.py $(cat publisher/run-cleanup.txt)
