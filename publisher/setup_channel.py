@@ -6,9 +6,9 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import publish as P
 
-TITLE = "خونه‌نو با بانویت"
-DESCRIPTION = ("نکته‌ی روزانه برای انتخاب، نصب و نگهداری سرویس بهداشتی و آشپزخانه. "
-               "از تیم بانویت. سؤال داری؟ بپرس.\nbanovit.com")
+TITLE = "خونه‌نو | دکوراسیون آشپزخانه، حمام و سرویس بهداشتی"
+DESCRIPTION = ("ایده و راهنمای روزانه برای دکوراسیون، بازسازی و نگهداری آشپزخانه، حمام و سرویس بهداشتی: "
+               "اندازه‌ی درست، انتخاب روشویی، آینه، شیرآلات و سینک. از تیم بانویت 👇 banovit.com")
 PHOTO = os.path.join(P.ROOT, "images", "channel-photo.jpg")
 
 if hasattr(sys.stdout, "reconfigure"):
