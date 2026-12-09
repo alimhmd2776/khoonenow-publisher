@@ -6,6 +6,10 @@ on:
     - cron: "45 16 * * *"
     # 06:15 UTC = 09:45 تهران؛ نوبت صبح (فقط شناسه‌های -m) تا 10:00 صبر می‌کند
     - cron: "15 6 * * *"
+  # پشتیبان: تغییر فایل publisher/run-publish.txt (یک تاریخ شمسی) انتشار همان تاریخ را اجرا می‌کند
+  push:
+    branches: [main]
+    paths: [publisher/run-publish.txt]
   workflow_dispatch:
     inputs:
       mode:
@@ -33,7 +37,7 @@ jobs:
         id: gate
         env:
           ENABLED: ${{ vars.PUBLISHING_ENABLED }}
-          MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
+          MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && 'publish' || inputs.mode }}
         run: |
           # روشن به دستور علی (۱۷ آذر ۱۴۰۵، «ادامه»). برای توقف: متغیر PUBLISHING_ENABLED را false بگذار.
           if [ "$MODE" = "publish" ] && [ "$ENABLED" = "false" ]; then
@@ -59,6 +63,7 @@ jobs:
           MODE: ${{ steps.gate.outputs.mode }}
           DATE: ${{ inputs.date }}
         run: |
+          if [ "${{ github.event_name }}" = "push" ]; then DATE=$(tr -dc '0-9-' < publisher/run-publish.txt); fi
           ARGS=""
           [ -n "$DATE" ] && ARGS="--date $DATE"
           case "$MODE" in
