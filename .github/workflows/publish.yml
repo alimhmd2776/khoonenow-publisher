@@ -6,6 +6,10 @@ on:
     - cron: "45 16 * * *"
     # 06:15 UTC = 09:45 تهران؛ نوبت صبح (فقط شناسه‌های -m) تا 10:00 صبر می‌کند
     - cron: "15 6 * * *"
+    # اجراهای پشتیبان (اگر اجرای اصلی گیت‌هاب جا ماند؛ پست منتشرشده دوباره فرستاده نمی‌شود)
+    - cron: "40 6 * * *"
+    - cron: "10 17 * * *"
+    - cron: "40 17 * * *"
   # پشتیبان: تغییر فایل publisher/run-publish.txt (یک تاریخ شمسی) انتشار همان تاریخ را اجرا می‌کند
   push:
     branches: [main]
@@ -71,7 +75,7 @@ jobs:
             dry-run) python publisher/publish.py --dry-run $ARGS ;;
             publish)
               if [ "${{ github.event_name }}" = "schedule" ]; then
-                if [ "${{ github.event.schedule }}" = "15 6 * * *" ]; then
+                if [ "${{ github.event.schedule }}" = "15 6 * * *" ] || [ "${{ github.event.schedule }}" = "40 6 * * *" ]; then
                   ARGS="$ARGS --slot morning --wait-until 10:00"
                 else
                   ARGS="$ARGS --slot evening --wait-until 20:30"
