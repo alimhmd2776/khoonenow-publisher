@@ -76,9 +76,9 @@ jobs:
             publish)
               if [ "${{ github.event_name }}" = "schedule" ]; then
                 if [ "${{ github.event.schedule }}" = "15 6 * * *" ] || [ "${{ github.event.schedule }}" = "40 6 * * *" ]; then
-                  ARGS="$ARGS --slot morning --wait-until 10:00"
+                  ARGS="$ARGS --slot morning --wait-until 10:00 --only-between 09:30-12:00"
                 else
-                  ARGS="$ARGS --slot evening --wait-until 20:30"
+                  ARGS="$ARGS --slot evening --wait-until 20:30 --only-between 20:00-23:30"
                 fi
               fi
               python publisher/publish.py $ARGS ;;

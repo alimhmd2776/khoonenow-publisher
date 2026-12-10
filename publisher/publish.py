@@ -256,6 +256,7 @@ def main():
     ap.add_argument("--date", help="تاریخ شمسی مثل 1405-09-21 (پیش‌فرض: امروز تهران)")
     ap.add_argument("--slot", choices=["morning", "evening"],
                     help="morning = فقط شناسه‌های -m (۱۰:۰۰)؛ evening = همه به‌جز -m (۲۰:۳۰)")
+    ap.add_argument("--only-between", help="فقط اگر ساعت تهران در این بازه است اجرا کن، مثل 20:00-23:30")
     ap.add_argument("--wait-until", help="اگر زودتر اجرا شد، تا این ساعت تهران صبر کن (مثل 20:30)")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
@@ -275,6 +276,13 @@ def main():
         except RuntimeError:
             pass
         return
+
+    if args.only_between:
+        a, b = args.only_between.split("-")
+        hm = dt.datetime.now(TEHRAN).strftime("%H:%M")
+        if not (a <= hm <= b):
+            log("اجرای زمان‌بند دیر/زود رسید (%s، بازه‌ی مجاز %s)؛ چیزی منتشر نشد." % (hm, args.only_between))
+            return
 
     if args.wait_until and not args.dry_run:
         hh, mm = map(int, args.wait_until.split(":"))
