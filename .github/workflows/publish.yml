@@ -67,9 +67,14 @@ jobs:
           MODE: ${{ steps.gate.outputs.mode }}
           DATE: ${{ inputs.date }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then DATE=$(tr -dc '0-9-' < publisher/run-publish.txt); fi
+          SLOT=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            DATE=$(awk '{print $1}' publisher/run-publish.txt | tr -dc '0-9-')
+            SLOT=$(awk '{print $2}' publisher/run-publish.txt | tr -dc 'a-z')
+          fi
           ARGS=""
           [ -n "$DATE" ] && ARGS="--date $DATE"
+          case "$SLOT" in morning|evening) ARGS="$ARGS --slot $SLOT" ;; esac
           case "$MODE" in
             check)   python publisher/publish.py --check ;;
             dry-run) python publisher/publish.py --dry-run $ARGS ;;
